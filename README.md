@@ -4,7 +4,15 @@
 
 Play two levels by hand or press **Tab** to let a pretrained PPO agent take over. Press **V** to inspect its observations, action probabilities and value estimate. This Python course project includes PyTorch implementations of PPO, DQN and Double DQN.
 
-![World 1-2 实机画面，右侧显示 PPO 的简洁雷达](docs/gameplay-preview.png)
+## AI 自动通关 · PPO playthrough
+
+![PPO 连续通过 World 1-1 和 1-2，右上角显示实时感知雷达，结算得分 43,050](docs/ai-playthrough.gif)
+
+**World 1-1 → 1-2** · 43,050 分 · 7 枚金币 · 剩余 3 条命
+
+两关由 PPO 连续接管，未跳关或使用作弊功能。实机录像以 2 倍速播放，缩短了计分和加载等待时间。
+
+PPO cleared both levels in one run with no skips or cheats. The replay runs at 2× speed with shorter scoring and loading sequences. [查看静态截图 · View a still frame](docs/gameplay-preview.png)
 
 ## 快速开始 · Quick start
 

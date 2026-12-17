@@ -1,0 +1,15 @@
+﻿kind,condition,seed,episodes,start_x,best_x,avg_max_x,avg_reward,clears,clear_rate,avg_sim_fps,elapsed_sec,last_100_mean_q,last_100_q_sd,source_csv
+train,ddqn_main,42,1000,110,2415,1539.03,91.9325,0,0.0,896.64,1141.76,23.42031,7.50061,rl_runs/ddqn_main/metrics.csv
+train,dqn_baseline,42,1000,110,2415,1569.18,92.1681,0,0.0,2099.9,395.11,22.21189,6.04457,rl_runs/dqn_baseline/metrics.csv
+train,ddqn_curr_finetune,44,300,1840,1943,1937.03,-8.0438,0,0.0,895.7,451.75,3.00765,1.54325,rl_runs/ddqn_curr_finetune/metrics.csv
+train,ddqn_curr_pit,44,300,3503,6617,3912.83,10.6073,0,0.0,1876.61,19.77,10.99785,1.18969,rl_runs/ddqn_curr_pit/metrics.csv
+greedy_eval,ddqn_best,,10,110,1601,1601.0,81.65,0,0.0,4212.44,1.64,,,rl_runs/evaluations/ddqn_best.csv
+greedy_eval,ddqn_latest,,10,110,1943,1943.0,131.8,0,0.0,3964.35,2.114,,,rl_runs/evaluations/ddqn_latest.csv
+rendered_eval,ddqn_render,,1,110,1601,1601.0,81.65,0,0.0,59.77,11.042,,,rl_runs/evaluations/ddqn_render.csv
+greedy_eval,dqn_best,,10,110,1943,1943.0,143.95,0,0.0,3819.91,2.598,,,rl_runs/evaluations/dqn_best.csv
+greedy_eval,pipe_after,,10,1840,1943,1943.0,-6.4,0,0.0,3507.67,1.188,,,rl_runs/evaluations/pipe_after.csv
+greedy_eval,pipe_before,,10,1840,1943,1943.0,-7.55,0,0.0,3632.32,1.107,,,rl_runs/evaluations/pipe_before.csv
+greedy_eval,pit_after,,10,3503,4081,4081.0,6.75,0,0.0,2743.49,0.326,,,rl_runs/evaluations/pit_after.csv
+greedy_eval,pit_after_from_start,,10,110,797,797.0,31.5,0,0.0,4500.94,0.39,,,rl_runs/evaluations/pit_after_from_start.csv
+greedy_eval,pit_after_latest,,10,3503,3755,3755.0,0.65,0,0.0,2910.85,0.261,,,rl_runs/evaluations/pit_after_latest.csv
+greedy_eval,pit_before,,10,3503,3790,3790.0,2.4,0,0.0,2933.94,0.298,,,rl_runs/evaluations/pit_before.csv

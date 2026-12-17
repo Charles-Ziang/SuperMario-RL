@@ -1,0 +1,11 @@
+condition,episode,start_x,max_x,distance,reward,score,cleared,frames,display_driver,elapsed_sec,fps
+pit_after_from_start,1,110,797,687,31.5,200,0,134,dummy,0.142877,937.87
+pit_after_from_start,2,110,797,687,31.5,200,0,134,dummy,0.02594,5165.71
+pit_after_from_start,3,110,797,687,31.5,200,0,134,dummy,0.026338,5087.76
+pit_after_from_start,4,110,797,687,31.5,200,0,134,dummy,0.025492,5256.59
+pit_after_from_start,5,110,797,687,31.5,200,0,134,dummy,0.026567,5043.89
+pit_after_from_start,6,110,797,687,31.5,200,0,134,dummy,0.027975,4789.96
+pit_after_from_start,7,110,797,687,31.5,200,0,134,dummy,0.030557,4385.3
+pit_after_from_start,8,110,797,687,31.5,200,0,134,dummy,0.028161,4758.4
+pit_after_from_start,9,110,797,687,31.5,200,0,134,dummy,0.028193,4753.0
+pit_after_from_start,10,110,797,687,31.5,200,0,134,dummy,0.027738,4830.95

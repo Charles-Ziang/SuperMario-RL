@@ -1,0 +1,2 @@
+condition,episode,start_x,max_x,distance,reward,score,cleared,frames,display_driver,elapsed_sec,fps
+ddqn_render,1,110,1601,1491,81.65,100,0,660,windows,11.041938,59.77

@@ -1,0 +1,4 @@
+mode,mean_sim_frames_per_sec,multiplier_vs_window
+headless_ddqn_training,896.64,15.0
+headless_ddqn_greedy_eval,4212.44,70.48
+window_ddqn_greedy_eval,59.77,1.0

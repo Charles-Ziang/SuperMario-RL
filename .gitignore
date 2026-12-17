@@ -1,0 +1,26 @@
+# Python and local tools
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.idea/
+.vscode/
+.env
+.env.*
+*.log
+Thumbs.db
+.DS_Store
+
+# Local gameplay
+/saves/
+/screenshots/
+/screenshot.png
+
+# Only publish the two checkpoints used in the game.
+/rl_runs/*
+!/rl_runs/ppo_v5_l1_robust/
+!/rl_runs/ppo_v5_l2_master/
+/rl_runs/*/*
+!/rl_runs/ppo_v5_l1_robust/best_model.pt
+!/rl_runs/ppo_v5_l2_master/best_model.pt

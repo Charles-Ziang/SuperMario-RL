@@ -134,6 +134,7 @@ ONEUP = '379'
 
 #MAIN MENU CURSOR STATES
 PLAYER1 = '1 player'
+AI_DEMO = 'ai demo'
 PLAYER2 = '2 player'
 
 #OVERHEAD INFO STATES
@@ -155,6 +156,7 @@ LEVEL_STATE = 'level state'
 CAMERA_START_X = 'camera start x'
 MARIO_DEAD = 'mario dead'
 CURRENT_LEVEL = 'current level'
+AUTO_AI = 'auto ai'
 RUN_HISTORY = 'run history'
 RESTORE_SAVE_DATA = 'restore save data'
 MAX_SAVE_SLOTS = 3

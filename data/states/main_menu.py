@@ -40,7 +40,7 @@ class Menu(tools._State):
     def setup_cursor(self):
         """Creates the mushroom cursor to select 1 or 2 player game"""
         self.cursor = pg.sprite.Sprite()
-        dest = (220, 336)
+        dest = (220, 332)
         self.cursor.image, self.cursor.rect = self.get_image(
             24, 160, 8, 8, dest, setup.GFX['item_objects'])
         self.cursor.state = c.PLAYER1
@@ -121,25 +121,22 @@ class Menu(tools._State):
     def _draw_rl_badge(self, surface, box_rect):
         if not hasattr(self, '_badge_font'):
             from ..components.ui_overlay import _retro_font
-            self._badge_font = _retro_font(14)
+            self._badge_font = _retro_font(13)
         text = "RL EDITION"
         tw, th = self._badge_font.size(text)
-        badge = pg.Rect(box_rect.right - tw - 22, box_rect.bottom - 11, tw + 16, th + 8)
-        pg.draw.rect(surface, (14, 12, 18), badge.inflate(4, 4))
-        pg.draw.rect(surface, (251, 208, 0), badge)
-        pg.draw.line(surface, (255, 246, 180), (badge.left, badge.top), (badge.right - 1, badge.top), 2)
-        pg.draw.line(surface, (184, 122, 12), (badge.left, badge.bottom - 1), (badge.right - 1, badge.bottom - 1), 2)
-        sh = self._badge_font.render(text, True, (184, 122, 12))
-        fg = self._badge_font.render(text, True, (44, 22, 6))
-        surface.blit(sh, (badge.x + 9, badge.y + 5))
-        surface.blit(fg, (badge.x + 8, badge.y + 4))
+        badge = pg.Rect(box_rect.right - tw - 20, box_rect.bottom - 10, tw + 14, th + 7)
+        pg.draw.rect(surface, (8, 9, 14), badge.inflate(4, 4))
+        pg.draw.rect(surface, (14, 16, 26), badge)
+        pg.draw.rect(surface, (228, 232, 240), badge, 1)
+        fg = self._badge_font.render(text, True, (248, 204, 72))
+        surface.blit(fg, (badge.x + 7, badge.y + 3))
 
 
     def get_event(self, event):
         if event.type != pg.KEYDOWN or self.done:
             return
-        options = (c.PLAYER1, c.PLAYER2, c.LEVEL2)
-        ys = (336, 372, 408)
+        options = (c.PLAYER1, c.AI_DEMO, c.PLAYER2, c.LEVEL2)
+        ys = (332, 364, 396, 428)
         cur_idx = options.index(self.cursor.state) if self.cursor.state in options else 0
         if event.key == pg.K_DOWN:
             cur_idx = (cur_idx + 1) % len(options)
@@ -158,6 +155,12 @@ class Menu(tools._State):
             if self.cursor.state == c.PLAYER1:
                 self.reset_game_info()
                 self.game_info[c.CURRENT_LEVEL] = c.LEVEL1
+                self.next = c.LOAD_SCREEN
+                self.done = True
+            elif self.cursor.state == c.AI_DEMO:
+                self.reset_game_info()
+                self.game_info[c.CURRENT_LEVEL] = c.LEVEL1
+                self.game_info[c.AUTO_AI] = True
                 self.next = c.LOAD_SCREEN
                 self.done = True
             elif self.cursor.state == c.LEVEL2:
@@ -184,6 +187,7 @@ class Menu(tools._State):
         self.game_info[c.CURRENT_TIME] = 0.0
         self.game_info[c.LEVEL_STATE] = None
         self.game_info[c.CAMERA_START_X] = 0
+        self.game_info[c.AUTO_AI] = False
         self.game_info[c.RUN_HISTORY] = RunHistory()
 
         self.persist = self.game_info

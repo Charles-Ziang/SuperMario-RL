@@ -60,6 +60,7 @@ class Control(object):
         self.overlay = UIOverlay()
         self.modal = None
         self.overwrite_dialog = None
+        self.help_paused = False
         self.active_slot = 1
         self.ai_controller = InGameAIController()
         self.cheats = {"god_mode": False, "air_jump": False}
@@ -120,6 +121,8 @@ class Control(object):
             used_ai = False
             if self.is_gameplay_state():
                 self.apply_cheats()
+                if not self.ai_controller.enabled:
+                    self.ai_controller.manual_frame()
                 if self.ai_controller.enabled:
                     active_keys = _KeyOverrides(self.ai_controller.next_keys(self.state))
                     used_ai = True
@@ -170,6 +173,12 @@ class Control(object):
         if self.state_name in (c.MAIN_MENU, c.RESULTS):
             self.ai_controller.enabled = False
             self.show_cheat_panel = False
+            self.close_help()
+        elif self.is_gameplay_state() and persist.pop(c.AUTO_AI, False):
+            ok, msg = self.ai_controller.toggle(self.state_name)
+            if ok and self.ai_controller.enabled:
+                self.state.run_history.ai_used = True
+            self.overlay.notify(ok, msg)
 
 
     def event_loop(self):
@@ -189,6 +198,43 @@ class Control(object):
                 self.open_modal(load_only=True)
         self.keys = pg.key.get_pressed()
 
+    def _pause_game(self):
+        from . import setup
+
+        if not self.paused:
+            self.paused = True
+            if setup.AUDIO_ENABLED:
+                pg.mixer.pause()
+                pg.mixer.music.pause()
+
+    def _resume_game(self):
+        from . import setup
+
+        if self.paused:
+            if not self.virtual_time_mode:
+                self.paused_duration = pg.time.get_ticks() - self.current_time
+            self.paused = False
+            if setup.AUDIO_ENABLED:
+                pg.mixer.unpause()
+                pg.mixer.music.unpause()
+
+    def open_help(self):
+        if self.overlay.show_hints:
+            return
+        self.overlay.show_hints = True
+        if not self.paused:
+            self._pause_game()
+            self.help_paused = True
+
+    def close_help(self):
+        if not self.overlay.show_hints:
+            return
+        self.overlay.show_hints = False
+        if self.help_paused:
+            self.help_paused = False
+            if self.modal is None and self.overwrite_dialog is None:
+                self._resume_game()
+
     def handle_hotkey(self, key, mod=0):
         if key == pg.K_F5:
             self.toggle_show_fps(key)
@@ -198,21 +244,25 @@ class Control(object):
             decision = self.overwrite_dialog.handle_key(key)
             if decision is not None:
                 self.finish_overwrite(decision)
+        elif self.modal is not None:
+            self.run_modal_action(self.modal.handle_key(key))
+        elif self.is_gameplay_state() and self.overlay.show_hints:
+            if key in (pg.K_h, pg.K_ESCAPE):
+                self.close_help()
+            return True
         elif self.is_gameplay_state() and key == pg.K_h:
-            self.overlay.show_hints = not self.overlay.show_hints
+            self.open_help()
         elif self.is_gameplay_state() and key == pg.K_F6:
             self.run_modal_action("save")
         elif self.is_gameplay_state() and key == pg.K_F9:
             self.run_modal_action("load")
-        elif self.modal is not None:
-            self.run_modal_action(self.modal.handle_key(key))
         elif self.is_gameplay_state() and key == pg.K_TAB:
             ok, msg = self.ai_controller.toggle(self.state_name)
             if ok and self.ai_controller.enabled:
                 self.state.run_history.ai_used = True
             self.overlay.notify(ok, msg)
         elif self.is_gameplay_state() and key == pg.K_v and self.ai_controller.enabled:
-            self.overlay.show_ai_details = not self.overlay.show_ai_details
+            self.overlay.cycle_ai_details()
         elif self.is_gameplay_state() and key == pg.K_c:
             self.show_cheat_panel = not self.show_cheat_panel
         elif self.is_gameplay_state() and self.show_cheat_panel and key in (pg.K_1, pg.K_2, pg.K_3, pg.K_4):
@@ -357,11 +407,18 @@ class Control(object):
     def draw_overlays(self):
         self.screen.blit(self.clean_frame_surface, (0, 0))
         modal_open = self.modal is not None or self.overwrite_dialog is not None
-        if not modal_open and (self.is_gameplay_state() or self.state_name == c.MAIN_MENU):
-            self.overlay.draw_hints(self.screen, menu=self.state_name == c.MAIN_MENU)
-        if not modal_open and self.is_gameplay_state():
-            self.overlay.draw_ai_hud(self.screen, self.ai_controller)
-            self.overlay.draw_cheat_panel(self.screen, self.cheats, self.show_cheat_panel)
+        help_open = not modal_open and self.is_gameplay_state() and self.overlay.show_hints
+        if help_open:
+            self.overlay.draw_hints(self.screen, menu=False)
+        else:
+            if not modal_open and self.state_name == c.MAIN_MENU:
+                cursor_state = getattr(getattr(self.state, "cursor", None), "state", None)
+                self.overlay.draw_hints(self.screen, menu=True, menu_selection=cursor_state)
+            elif not modal_open and self.is_gameplay_state():
+                self.overlay.draw_hints(self.screen, menu=False)
+                ai_bottom = self.overlay.draw_ai_hud(self.screen, self.ai_controller)
+                cheat_top = ai_bottom + 8 if ai_bottom else 76
+                self.overlay.draw_cheat_panel(self.screen, self.cheats, self.show_cheat_panel, top_y=cheat_top)
         if self.modal is not None:
             self.modal.draw(self.screen, self.overlay)
         if self.overwrite_dialog is not None:

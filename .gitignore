@@ -17,10 +17,14 @@ Thumbs.db
 /screenshots/
 /screenshot.png
 
-# Only publish the two checkpoints used in the game.
+# Publish the current checkpoints and the V5 baselines.
 /rl_runs/*
 !/rl_runs/ppo_v5_l1_robust/
 !/rl_runs/ppo_v5_l2_master/
+!/rl_runs/ppo_v6_l1_takeover/
+!/rl_runs/ppo_v6_l2_takeover/
 /rl_runs/*/*
+!/rl_runs/ppo_v6_l1_takeover/best_model.pt
+!/rl_runs/ppo_v6_l2_takeover/best_model.pt
 !/rl_runs/ppo_v5_l1_robust/best_model.pt
 !/rl_runs/ppo_v5_l2_master/best_model.pt

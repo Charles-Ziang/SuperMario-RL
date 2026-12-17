@@ -248,6 +248,80 @@ class PhaseThreeTests(unittest.TestCase):
         control.step_frame(render=True)
         self.assertEqual(control.state_name, c.LEVEL2)
 
+    def test_ui_review_help_pause_ai_demo_and_results_replay(self):
+        from data.ai_controller import format_prob
+
+        self.assertEqual(format_prob(0.0), "0%")
+        self.assertEqual(format_prob(0.0035), "<1%")
+        self.assertEqual(format_prob(1.0), "100%")
+
+        # 01 & 02: Help pauses game, blocks state-changing hotkeys, preserves AI/cheat flags, and ignores H in pause modal
+        lvl1 = level1.Level1()
+        lvl1.startup(0.0, self.menu.persist.copy())
+        control = tools.Control(setup.ORIGINAL_CAPTION, virtual_time_mode=True)
+        control.setup_states(
+            {c.MAIN_MENU: self.menu, c.LOAD_SCREEN: load_screen.LoadScreen(),
+             c.LEVEL1: lvl1, c.LEVEL2: level2.Level2(), c.RESULTS: results.Results()},
+            c.LEVEL1,
+        )
+        control.handle_hotkey(pg.K_c)
+        self.assertTrue(control.show_cheat_panel)
+        start_x = lvl1.mario.rect.x
+        control.handle_hotkey(pg.K_h)
+        self.assertTrue(control.overlay.show_hints)
+        self.assertTrue(control.paused and control.help_paused)
+        paused_time = control.virtual_time_ms
+        # Hotkeys blocked during help
+        control.handle_hotkey(pg.K_c)
+        self.assertTrue(control.show_cheat_panel)
+        control.step_frame({pg.K_RIGHT: True}, render=True)
+        self.assertEqual(control.virtual_time_ms, paused_time)
+        self.assertEqual(lvl1.mario.rect.x, start_x)
+        # Esc closes help and resumes
+        control.handle_hotkey(pg.K_ESCAPE)
+        self.assertFalse(control.overlay.show_hints)
+        self.assertFalse(control.paused)
+        self.assertTrue(control.show_cheat_panel)
+        # Pressing H inside pause modal must not open help
+        control.open_modal()
+        control.handle_hotkey(pg.K_h)
+        self.assertFalse(control.overlay.show_hints)
+        control.close_modal()
+        self.assertFalse(control.overlay.show_hints)
+
+        # 08: V cycles 0 -> 1 -> 2 -> 0
+        self.assertEqual(control.overlay.ai_detail_mode, 0)
+        self.assertEqual(control.overlay.cycle_ai_details(), 1)
+        self.assertEqual(control.overlay.cycle_ai_details(), 2)
+        self.assertEqual(control.overlay.cycle_ai_details(), 0)
+
+        # 06: Main Menu AI AUTO PLAY sets AUTO_AI=True; 1 PLAYER GAME resets AUTO_AI=False
+        menu = main_menu.Menu()
+        menu.get_event(pg.event.Event(pg.KEYDOWN, key=pg.K_DOWN))
+        self.assertEqual(menu.cursor.state, c.AI_DEMO)
+        menu.get_event(pg.event.Event(pg.KEYDOWN, key=pg.K_RETURN))
+        self.assertTrue(menu.done)
+        self.assertTrue(menu.game_info[c.AUTO_AI])
+
+        # 07: Results roll-up skip and Play Again reset
+        res = results.Results()
+        persist = self.menu.persist.copy()
+        persist[c.SCORE] = 1500
+        persist[c.COIN_TOTAL] = 8
+        persist[c.LIVES] = 2
+        persist[c.RUN_HISTORY] = lvl1.run_history
+        res.startup(0.0, persist)
+        self.assertFalse(res.score_settled)
+        res.get_event(pg.event.Event(pg.KEYDOWN, key=pg.K_RETURN))
+        self.assertTrue(res.score_settled)
+        self.assertEqual(res.displayed_score, 1500)
+        self.assertFalse(res.done)
+        res.get_event(pg.event.Event(pg.KEYDOWN, key=pg.K_RETURN))
+        self.assertTrue(res.done)
+        self.assertEqual(res.next, c.LOAD_SCREEN)
+        self.assertEqual(res.persist[c.SCORE], 0)
+        self.assertEqual(res.persist[c.LIVES], 3)
+
 
 if __name__ == "__main__":
     unittest.main()

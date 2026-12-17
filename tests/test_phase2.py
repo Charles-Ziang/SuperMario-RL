@@ -16,7 +16,6 @@ import torch
 from data import constants as c, setup
 from data.save_manager import SaveManager
 from rl.ddqn_agent import AgentConfig, MarioDDQNAgent
-from rl.logger import MetricLogger
 from rl.mario_env import MarioEnv, RewardConfig
 from rl.train import train
 
@@ -173,9 +172,7 @@ class PhaseTwoRLTests(unittest.TestCase):
             )
             self.assertTrue((run_dir / "best_model.pt").exists())
             self.assertTrue((run_dir / "latest_model.pt").exists())
-            self.assertTrue((run_dir / "reward_curve.png").exists())
-            self.assertTrue((run_dir / "max_x_curve.png").exists())
-            self.assertTrue((run_dir / "loss_q_curve.png").exists())
+            self.assertFalse(list(run_dir.glob("*.png")))
             with (run_dir / "metrics.csv").open(encoding="utf-8") as fh:
                 rows = list(csv.DictReader(fh))
             self.assertEqual(len(rows), 3)
@@ -196,11 +193,6 @@ class PhaseTwoRLTests(unittest.TestCase):
                               output_root=directory, epsilon=0, quiet=True)
             agent = MarioDDQNAgent.load_checkpoint(floor_run / "latest_model.pt")
             self.assertEqual(agent.epsilon, agent.config.epsilon_min)
-
-            comp_png = MetricLogger.plot_comparison(
-                [run_dir], ["Double DQN"], Path(directory) / "comparison.png"
-            )
-            self.assertTrue(comp_png.exists())
 
     def test_package_import_leaves_display_uninitialized(self):
         result = subprocess.run(

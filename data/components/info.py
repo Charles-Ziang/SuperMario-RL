@@ -114,7 +114,7 @@ class OverheadInfo(object):
     def create_score_group(self):
         """Creates the initial empty score (000000)"""
         self.score_images = []
-        self.create_label(self.score_images, '000000', 75, 59)
+        self.create_label(self.score_images, '000000', 75, 51)
 
 
     def create_info_labels(self):
@@ -126,10 +126,10 @@ class OverheadInfo(object):
 
 
         stage_text = '1-2' if self.game_info.get(c.CURRENT_LEVEL) == c.LEVEL2 else '1-1'
-        self.create_label(self.mario_label, 'MARIO', 75, 34)
-        self.create_label(self.world_label, 'WORLD', 450, 34)
-        self.create_label(self.time_label, 'TIME', 625, 34)
-        self.create_label(self.stage_label, stage_text, 472, 59)
+        self.create_label(self.mario_label, 'MARIO', 75, 26)
+        self.create_label(self.world_label, 'WORLD', 450, 26)
+        self.create_label(self.time_label, 'TIME', 625, 26)
+        self.create_label(self.stage_label, stage_text, 472, 51)
 
         self.label_list = [self.mario_label,
                            self.world_label,
@@ -152,7 +152,7 @@ class OverheadInfo(object):
     def create_countdown_clock(self):
         """Creates the count down clock for the level"""
         self.count_down_images = []
-        self.create_label(self.count_down_images, str(self.time), 645, 59)
+        self.create_label(self.count_down_images, str(self.time), 645, 51)
 
 
     def create_label(self, label_list, string, x, y):
@@ -173,12 +173,12 @@ class OverheadInfo(object):
     def create_coin_counter(self):
         """Creates the info that tracks the number of coins Mario collects"""
         self.coin_count_images = []
-        self.create_label(self.coin_count_images, '*00', 300, 59)
+        self.create_label(self.coin_count_images, '*00', 300, 51)
 
 
     def create_flashing_coin(self):
         """Creates the flashing coin next to the coin total"""
-        self.flashing_coin = flashing_coin.Coin(280, 57)
+        self.flashing_coin = flashing_coin.Coin(280, 49)
 
 
     def create_mario_image(self):
@@ -216,19 +216,21 @@ class OverheadInfo(object):
     def create_main_menu_labels(self):
         """Create labels for the MAIN MENU screen"""
         player_one_game = []
+        ai_demo_game = []
         player_two_game = []
         world_two_game = []
         top = []
         top_score = []
 
-        self.create_label(player_one_game, '1 PLAYER GAME', 272, 338)
-        self.create_label(player_two_game, 'LOAD SAVED GAME', 272, 374)
-        self.create_label(world_two_game, 'WORLD 1-2 STAGE', 272, 410)
-        self.create_label(top, 'TOP - ', 290, 452)
-        self.create_label(top_score, '000000', 414, 452)
+        self.create_label(player_one_game, '1 PLAYER GAME', 272, 334)
+        self.create_label(ai_demo_game, 'AI AUTO PLAY', 272, 366)
+        self.create_label(player_two_game, 'LOAD SAVED GAME', 272, 398)
+        self.create_label(world_two_game, 'WORLD 1-2 STAGE', 272, 430)
+        self.create_label(top, 'TOP - ', 290, 468)
+        self.create_label(top_score, '000000', 414, 468)
 
         self.main_menu_labels = [player_one_game, player_two_game,
-                                 top, top_score, world_two_game]
+                                 top, top_score, world_two_game, ai_demo_game]
 
 
     def update(self, level_info, mario=None):

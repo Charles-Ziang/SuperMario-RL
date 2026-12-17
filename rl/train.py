@@ -267,7 +267,6 @@ def train(
 
         if ep % save_every == 0 or ep == end_episode:
             agent.save_checkpoint(run_dir / "latest_model.pt", extra=checkpoint_metrics)
-            logger.save_plots()
 
         if not quiet and (ep == previous_episode + 1 or ep % 10 == 0 or ep == end_episode or info["cleared"]):
             if info["cleared"]:
@@ -484,7 +483,6 @@ def _train_ppo(
 
         if ep % save_every == 0 or ep == end_episode:
             agent.save_checkpoint(run_dir / "latest_model.pt", extra=checkpoint_metrics)
-            logger.save_plots()
 
         if not quiet and (ep == previous_episode + 1 or ep % 10 == 0 or ep == end_episode or info["cleared"]):
             if info["cleared"]:

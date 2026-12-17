@@ -156,6 +156,7 @@ class PhaseOneTests(unittest.TestCase):
             self.assertEqual(control.state_name, c.MAIN_MENU)
 
             press(pg.K_DOWN)
+            press(pg.K_DOWN)
             press(pg.K_RETURN)
             self.assertTrue(control.modal.load_only)
             press(pg.K_DOWN)

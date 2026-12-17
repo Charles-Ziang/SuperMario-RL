@@ -1,4 +1,4 @@
-"""Keyboard-driven game overlays, drawn after the clean game frame."""
+"""Keyboard-driven game overlays in a unified classic NES black-and-white dialog box style."""
 
 from pathlib import Path
 import os
@@ -7,78 +7,73 @@ import pygame as pg
 from .. import constants as c
 
 
-WHITE = (241, 246, 255)
-MUTED = (179, 195, 221)
+WHITE = (242, 245, 252)
+MUTED = (164, 172, 194)
 BLUE = (116, 188, 255)
 MARIO_RED = (229, 37, 33)
-MARIO_DARK_RED = (146, 20, 18)
-MARIO_GOLD = (251, 208, 0)
-MARIO_GOLD_DARK = (184, 122, 12)
-LUIGI_GREEN = (67, 176, 71)
-NES_NAVY = (20, 24, 44)
+MARIO_GOLD = (248, 204, 72)
+MARIO_GOLD_DARK = (176, 128, 24)
+LUIGI_GREEN = (92, 214, 128)
+NES_NAVY = (12, 14, 22)
+NES_BORDER = (228, 232, 240)
+NES_DIVIDER = (64, 70, 92)
+KEYCAP_BG = (34, 38, 52)
+KEYCAP_BORDER = (138, 146, 170)
 
 
-ROYAL_BLUE = (44, 88, 176)
-ROYAL_BLUE_HI = (112, 166, 255)
-ROYAL_BLUE_LO = (24, 52, 114)
-
-
-def draw_panel(surface, rect, *, header_h=0, header_color=None, header_hi=None, header_lo=None, body_alpha=242):
-    """Draw a unified Nintendo NES double-bordered black-gold panel with optional colored header and rivets."""
+def draw_panel(surface, rect, *, body_alpha=232, accent=False):
+    """Draw a classic NES dialog box: black outer rim, crisp off-white pixel border, deep charcoal body."""
     panel = pg.Surface(rect.size, pg.SRCALPHA)
     w, h = rect.size
-    pg.draw.rect(panel, (10, 10, 16, 246), pg.Rect(0, 0, w, h))
-    pg.draw.rect(panel, MARIO_GOLD, pg.Rect(2, 2, w - 4, h - 4))
-    pg.draw.rect(panel, MARIO_GOLD_DARK, pg.Rect(4, 4, w - 8, h - 8))
-    pg.draw.rect(panel, (*NES_NAVY, body_alpha), pg.Rect(6, 6, w - 12, h - 12))
-    if header_h > 0 and header_color is not None:
-        header = pg.Rect(6, 6, w - 12, header_h)
-        pg.draw.rect(panel, header_color, header)
-        if header_hi is not None:
-            pg.draw.line(panel, header_hi, (header.left, header.top), (header.right - 1, header.top), 2)
-        if header_lo is not None:
-            pg.draw.line(panel, header_lo, (header.left, header.bottom - 1), (header.right - 1, header.bottom - 1), 2)
-    for bx, by in ((10, 10), (w - 14, 10), (10, h - 14), (w - 14, h - 14)):
-        pg.draw.rect(panel, MARIO_GOLD, pg.Rect(bx, by, 4, 4))
-        pg.draw.rect(panel, (18, 18, 24), pg.Rect(bx + 1, by + 1, 2, 2))
+    border_col = MARIO_GOLD if accent else NES_BORDER
+    pg.draw.rect(panel, (6, 7, 12, 246), pg.Rect(0, 0, w, h))
+    pg.draw.rect(panel, border_col, pg.Rect(2, 2, w - 4, h - 4))
+    pg.draw.rect(panel, (24, 28, 42, 246), pg.Rect(4, 4, w - 8, h - 8))
+    pg.draw.rect(panel, (*NES_NAVY, body_alpha), pg.Rect(5, 5, w - 10, h - 10))
     surface.blit(panel, rect.topleft)
 
 
 def draw_keycap(surface, overlay, x, y, key_txt, desc=None, height=18):
-    """Draw a golden question-block style keycap chip with optional description text; returns total width."""
+    """Draw a restrained dark-charcoal pixel keycap with optional label; returns total width."""
     key_font = overlay.small_font if not key_txt.isascii() else overlay.retro_small
     kw = key_font.size(key_txt)[0] + 10
     cap = pg.Rect(x, y, kw, height)
-    pg.draw.rect(surface, (12, 12, 18), cap.inflate(2, 2))
-    pg.draw.rect(surface, MARIO_GOLD, cap)
-    pg.draw.line(surface, (255, 245, 175), (cap.left, cap.top), (cap.right - 1, cap.top), 1)
-    pg.draw.line(surface, MARIO_GOLD_DARK, (cap.left, cap.bottom - 1), (cap.right - 1, cap.bottom - 1), 1)
-    overlay.label(surface, key_txt, (cap.x + 5, cap.y + max(1, (height - key_font.get_height()) // 2)),
-                  (42, 20, 6), key_font)
+    pg.draw.rect(surface, (8, 9, 14), cap.inflate(2, 2))
+    pg.draw.rect(surface, KEYCAP_BG, cap)
+    pg.draw.rect(surface, KEYCAP_BORDER, cap, 1)
+    overlay.label(
+        surface,
+        key_txt,
+        (cap.x + 5, cap.y + max(1, (height - key_font.get_height()) // 2)),
+        WHITE,
+        key_font,
+    )
     total = kw
     if desc:
-        dw = overlay.label(surface, desc, (cap.right + 4, y), (245, 248, 255), overlay.small_font, shadow=True)
-        total += 4 + dw
+        dw = overlay.label(surface, desc, (cap.right + 5, y), MUTED, overlay.small_font, shadow=True)
+        total += 5 + dw
     return total
 
 
 def draw_nes_button(surface, rect, label, overlay, selected=False):
-    """Draw a beveled NES-style button with crisp top highlight and dark outline."""
-    pg.draw.rect(surface, (10, 12, 20), rect.inflate(2, 2))
-    bg = MARIO_GOLD if selected else (40, 56, 86)
-    hi = (255, 246, 178) if selected else (76, 102, 146)
-    lo = MARIO_GOLD_DARK if selected else (22, 32, 54)
-    fg = (32, 18, 6) if selected else WHITE
-    pg.draw.rect(surface, bg, rect)
-    pg.draw.line(surface, hi, (rect.left, rect.top), (rect.right - 1, rect.top), 2)
-    pg.draw.line(surface, lo, (rect.left, rect.bottom - 1), (rect.right - 1, rect.bottom - 1), 2)
+    """Draw a classic NES dialog button with single Mario-gold focus highlight."""
+    pg.draw.rect(surface, (6, 7, 12), rect.inflate(2, 2))
+    if selected:
+        pg.draw.rect(surface, MARIO_GOLD, rect)
+        pg.draw.line(surface, (255, 244, 178), (rect.left, rect.top), (rect.right - 1, rect.top), 2)
+        pg.draw.line(surface, MARIO_GOLD_DARK, (rect.left, rect.bottom - 1), (rect.right - 1, rect.bottom - 1), 2)
+        fg = (22, 16, 8)
+    else:
+        pg.draw.rect(surface, (28, 32, 46), rect)
+        pg.draw.rect(surface, (112, 120, 144), rect, 1)
+        fg = WHITE
     tw, th = overlay.font.size(label)
     overlay.label(surface, label, (rect.centerx - tw // 2, rect.centery - th // 2 - 1), fg, shadow=not selected)
 
 
 def _shade(surface, alpha):
     shade = pg.Surface(surface.get_size(), pg.SRCALPHA)
-    shade.fill((9, 16, 32, alpha))
+    shade.fill((6, 8, 16, alpha))
     surface.blit(shade, (0, 0))
 
 
@@ -106,17 +101,32 @@ class UIOverlay:
     def __init__(self):
         self.font = _font(16)
         self.small_font = _font(13)
+        self.large_font = _font(17)
         self.retro_font = _retro_font(15)
-        self.retro_small = _retro_font(13)
-        self.title_font = _font(24)
-        self.show_hints = True
-        self.show_ai_details = False
+        self.retro_large = _retro_font(16)
+        self.retro_small = _retro_font(12)
+        self.title_font = _font(22)
+        self.hero_font = _font(42)
+        self.show_hints = False
+        self.ai_detail_mode = 0  # 0: pill, 1: compact details, 2: large presentation details
         self.toast = None
+
+    @property
+    def show_ai_details(self) -> bool:
+        return self.ai_detail_mode > 0
+
+    @show_ai_details.setter
+    def show_ai_details(self, value: bool) -> None:
+        self.ai_detail_mode = 1 if value else 0
+
+    def cycle_ai_details(self) -> int:
+        self.ai_detail_mode = (self.ai_detail_mode + 1) % 3
+        return self.ai_detail_mode
 
     def label(self, surface, text, position, color=WHITE, font=None, shadow=False):
         active_font = font or self.font
         if shadow:
-            sh = active_font.render(text, True, (12, 12, 18))
+            sh = active_font.render(text, True, (8, 9, 14))
             surface.blit(sh, (position[0] + 1, position[1] + 1))
         image = active_font.render(text, True, color)
         surface.blit(image, position)
@@ -125,49 +135,66 @@ class UIOverlay:
     def notify(self, success, message):
         self.toast = (success, str(message).partition("\n")[0], pg.time.get_ticks())
 
-    def draw_hints(self, surface, menu=False):
-        if not self.show_hints and not menu:
-            return
-        bar_h = 26
+    def draw_hints(self, surface, menu=False, menu_selection=None):
         if menu:
-            items = (("↑/↓", "选择"), ("Enter", "确认"), ("2", "地下关"), ("F12", "截图"))
-            y = surface.get_height() - bar_h
-        else:
-            items = (
-                ("空格/A", "跳"),
-                ("S", "跑"),
-                ("Tab", "AI托管"),
-                ("V", "AI详情"),
-                ("C", "作弊"),
-                ("F6/F9", "存取"),
-                ("F12", "截图"),
-                ("ESC", "暂停"),
-                ("H", "隐藏"),
-            )
-            y = 0
+            bar_h = 26
+            bar = pg.Surface((surface.get_width(), bar_h), pg.SRCALPHA)
+            bar.fill((*NES_NAVY, 185))
+            if menu_selection == c.AI_DEMO:
+                text = "Enter 开始 AI 演示 · 游戏中按 Tab 随时接手 · 2 地下关 · F12 截图"
+            else:
+                text = "↑/↓ 选择 · Enter 确认 · 2 地下关 · F12 截图"
+            tw = self.small_font.size(text)[0]
+            self.label(bar, text, ((bar.get_width() - tw) // 2, 4), WHITE, self.small_font, shadow=True)
+            surface.blit(bar, (0, surface.get_height() - bar_h))
+            return
 
-        bar = pg.Surface((surface.get_width(), bar_h), pg.SRCALPHA)
-        bar.fill((*NES_NAVY, 228))
-        line_y = 0 if menu else bar_h - 2
-        pg.draw.rect(bar, MARIO_GOLD, pg.Rect(0, line_y, bar.get_width(), 2))
+        if not self.show_hints:
+            # Item 04: slim dark translucent pill in bottom-right for reliable contrast over any tile
+            cue = "Esc 暂停 · Tab AI · H 键位"
+            cw, ch = self.small_font.size(cue)
+            pw, ph = cw + 12, ch + 6
+            pill = pg.Surface((pw, ph), pg.SRCALPHA)
+            pg.draw.rect(pill, (*NES_NAVY, 200), pill.get_rect())
+            pg.draw.rect(pill, NES_DIVIDER, pill.get_rect(), 1)
+            self.label(pill, cue, (6, 3), WHITE, self.small_font, shadow=True)
+            surface.blit(pill, (surface.get_width() - pw - 8, surface.get_height() - ph - 6))
+            return
 
-        # Measure total width so keycap chips are perfectly centered
-        chips = []
-        total_w = 0
-        gap = 12
-        for key_txt, desc in items:
-            key_font = self.small_font if not key_txt.isascii() else self.retro_small
-            kw = key_font.size(key_txt)[0] + 10
-            dw = self.small_font.size(desc)[0]
-            chips.append((key_txt, desc, kw, dw))
-            total_w += kw + 4 + dw + gap
-        total_w -= gap
+        # Items 01 & 02: isolated help overlay with dark shade and explicit pause/close footer
+        _shade(surface, 152)
+        panel = pg.Rect(0, 0, 468, 244)
+        panel.center = (surface.get_width() // 2, surface.get_height() // 2 - 12)
+        draw_panel(surface, panel, body_alpha=240)
+        self.label(surface, "操作键位速查", (panel.x + 18, panel.y + 13), MARIO_GOLD, self.font, shadow=True)
+        self.label(surface, "已暂停 · PAUSED", (panel.right - 118, panel.y + 15), MUTED, self.small_font)
+        pg.draw.line(surface, NES_DIVIDER, (panel.x + 16, panel.y + 40), (panel.right - 16, panel.y + 40), 1)
 
-        x = max(8, (bar.get_width() - total_w) // 2)
-        for key_txt, desc, kw, dw in chips:
-            draw_keycap(bar, self, x, 4 if not menu else 5, key_txt, desc, height=17)
-            x += kw + 4 + dw + gap
-        surface.blit(bar, (0, y))
+        left_col = (
+            ("← / →", "左右移动"),
+            ("空格 / A", "跳跃"),
+            ("S / Shift", "加速 / 火球"),
+            ("ESC / P", "暂停与存取档"),
+            ("F6 / F9", "快速存档 / 读档"),
+        )
+        right_col = (
+            ("Tab", "开启 / 关闭 AI 托管"),
+            ("V", "切换 AI 简洁/紧凑/大字"),
+            ("C", "开发者作弊面板"),
+            ("F12", "保存游戏截图"),
+            ("H", "打开 / 关闭帮助"),
+        )
+        for col_idx, rows in enumerate((left_col, right_col)):
+            cx = panel.x + 20 + col_idx * 224
+            cy = panel.y + 52
+            for key_txt, desc in rows:
+                draw_keycap(surface, self, cx, cy, key_txt, desc, height=18)
+                cy += 29
+
+        pg.draw.line(surface, NES_DIVIDER, (panel.x + 16, panel.bottom - 36), (panel.right - 16, panel.bottom - 36), 1)
+        footer = "H / Esc 关闭帮助并继续"
+        fw = self.small_font.size(footer)[0]
+        self.label(surface, footer, (panel.centerx - fw // 2, panel.bottom - 28), MARIO_GOLD, self.small_font, shadow=True)
 
     def draw_toast(self, surface, *, above_menu_hints=False):
         if self.toast is None:
@@ -177,166 +204,217 @@ class UIOverlay:
         if elapsed >= 2500:
             self.toast = None
             return
-        while self.font.size(message)[0] > surface.get_width() - 88:
+        while self.small_font.size(message)[0] > surface.get_width() - 80:
             message = message[:-2].rstrip("…") + "…"
-        width = self.font.size(message)[0] + 54
-        height = 36
+        width = self.small_font.size(message)[0] + 40
+        height = 30
         card = pg.Surface((width, height), pg.SRCALPHA)
-        accent = LUIGI_GREEN if success else MARIO_RED
-        pg.draw.rect(card, (10, 10, 16, 246), card.get_rect())
-        pg.draw.rect(card, accent, pg.Rect(2, 2, width - 4, height - 4))
-        pg.draw.rect(card, (*NES_NAVY, 244), pg.Rect(4, 4, width - 8, height - 8))
-        badge = pg.Rect(8, 8, 20, 20)
-        pg.draw.rect(card, accent, badge)
-        pg.draw.rect(card, MARIO_GOLD, badge, 1)
-        icon = "★" if success else "!"
-        icon_font = self.small_font if not icon.isascii() else self.retro_small
-        iw = icon_font.size(icon)[0]
-        self.label(card, icon, (badge.centerx - iw // 2, badge.y + 1), (255, 250, 220), icon_font)
-        self.label(card, message, (36, 7), WHITE, shadow=True)
+        draw_panel(card, pg.Rect(0, 0, width, height), body_alpha=236)
+        dot_col = LUIGI_GREEN if success else MARIO_RED
+        pg.draw.rect(card, dot_col, pg.Rect(12, 12, 6, 6))
+        self.label(card, message, (25, 6), WHITE, self.small_font, shadow=True)
         card.set_alpha(min(255, int((2500 - elapsed) * 255 / 450)))
-        bottom_gap = 34 if above_menu_hints else 10
+        bottom_gap = 32 if above_menu_hints else 28
         surface.blit(card, ((surface.get_width() - width) // 2, surface.get_height() - height - bottom_gap))
 
-    def draw_ai_hud(self, surface, ai_controller):
-        """Render Nintendo-styled top-right PPO semantic radar, action probabilities, and V(s)."""
+    def draw_ai_hud(self, surface, ai_controller) -> int:
+        """Render top-left 3-mode NES AI HUD (pill / compact / presentation large-font). Returns bottom y."""
         if not ai_controller.enabled or ai_controller.last_grid is None:
-            return
-        expanded = self.show_ai_details
-        panel_w, panel_h = (232, 290) if expanded else (188, 158)
-        panel = pg.Surface((panel_w, panel_h), pg.SRCALPHA)
+            return 0
 
-        # Classic NES double-bordered box: black outline, Mario Gold rim, deep navy body
-        pg.draw.rect(panel, (10, 10, 16, 244), panel.get_rect())
-        pg.draw.rect(panel, MARIO_GOLD, pg.Rect(2, 2, panel_w - 4, panel_h - 4))
-        pg.draw.rect(panel, MARIO_GOLD_DARK, pg.Rect(4, 4, panel_w - 8, panel_h - 8))
-        pg.draw.rect(panel, (*NES_NAVY, 236), pg.Rect(6, 6, panel_w - 12, panel_h - 12))
-
-        # Luigi Pipe-Green header bar + 4 corner rivets
-        header = pg.Rect(6, 6, panel_w - 12, 32)
-        pg.draw.rect(panel, LUIGI_GREEN, header)
-        pg.draw.line(panel, (148, 238, 152), (header.left, header.top), (header.right - 1, header.top), 2)
-        pg.draw.line(panel, (34, 108, 38), (header.left, header.bottom - 1), (header.right - 1, header.bottom - 1), 2)
-        for bx, by in ((10, 10), (panel_w - 14, 10), (10, panel_h - 14), (panel_w - 14, panel_h - 14)):
-            pg.draw.rect(panel, MARIO_GOLD, pg.Rect(bx, by, 4, 4))
-            pg.draw.rect(panel, (18, 18, 24), pg.Rect(bx + 1, by + 1, 2, 2))
+        from ..ai_controller import ACTION_ZH, format_prob
 
         lvl_tag = "1-2" if getattr(ai_controller, "active_level", "level1") == "level2" else "1-1"
-        title = f"PPO AI ({lvl_tag})" if expanded else f"AI ({lvl_tag})"
-        self.label(panel, title, (20, 13), (255, 252, 224), self.retro_font, shadow=True)
-
-        # Golden V(s) value pill in header
-        if expanded:
-            v_txt = f"V:{ai_controller.last_value:5.1f}"
-            vw = self.retro_small.size(v_txt)[0] + 10
-            v_pill = pg.Rect(panel_w - vw - 14, 11, vw, 20)
-            pg.draw.rect(panel, (18, 32, 24), v_pill)
-            pg.draw.rect(panel, MARIO_GOLD, v_pill, 1)
-            self.label(panel, v_txt, (v_pill.x + 5, v_pill.y + 3), MARIO_GOLD, self.retro_small)
+        source = getattr(ai_controller, "action_source", "model")
+        if source == "guard" or getattr(ai_controller, "guarding", False):
+            source_label, dot_col = "安全干预", MARIO_GOLD
+        elif source == "recovery" or getattr(ai_controller, "_recovery_phase", None) is not None:
+            source_label, dot_col = "脱困辅助", BLUE
         else:
-            label = "V 详情"
-            self.label(panel, label, (panel_w - self.small_font.size(label)[0] - 16, 14),
-                       WHITE, self.small_font, shadow=True)
+            source_label, dot_col = "模型决策", LUIGI_GREEN
 
-        # Mini 13x16 semantic radar screen with CRT border
+        x0, y0 = 12, 76
+        if self.ai_detail_mode == 0:
+            # Item 05: player-friendly concise status pill
+            pill_title = f"AI 托管 · {lvl_tag}" if source_label == "模型决策" else f"{source_label} · {lvl_tag}"
+            hint = "V 详情"
+            pw = max(178, 28 + self.small_font.size(pill_title)[0] + 14 + self.small_font.size(hint)[0] + 12)
+            pill = pg.Rect(x0, y0, pw, 28)
+            draw_panel(surface, pill, body_alpha=228)
+            pg.draw.rect(surface, dot_col, pg.Rect(pill.x + 11, pill.y + 11, 6, 6))
+            self.label(surface, pill_title, (pill.x + 23, pill.y + 5), WHITE, self.small_font, shadow=True)
+            hw = self.small_font.size(hint)[0]
+            self.label(surface, hint, (pill.right - hw - 10, pill.y + 5), MUTED, self.small_font)
+            return pill.bottom
+
+        probs = ai_controller.last_probs
+        names = ai_controller.action_names
+        exec_act = int(getattr(ai_controller, "last_action", 0))
+        model_act = int(getattr(ai_controller, "model_action", exec_act))
+        if probs is not None and len(probs) > 0 and source_label == "模型决策":
+            model_act = int(probs.argmax())
+        overridden = source_label != "模型决策"
+        recent_note = getattr(ai_controller, "last_intervention_note", "") if getattr(ai_controller, "last_intervention_timer", 0) > 0 else ""
+
+        def _short_name(idx: int) -> str:
+            if names and 0 <= idx < len(names):
+                return (
+                    names[idx]
+                    .replace("RIGHT+RUN", "RUN")
+                    .replace("SHORT_HOP", "HOP")
+                    .replace("HIGH_JUMP", "JUMP")
+                    .replace("LEFT+HOP", "L+HOP")
+                )
+            return str(idx)
+
+        exec_prob_txt = format_prob(probs[exec_act]) if (probs is not None and 0 <= exec_act < len(probs)) else ""
+        exec_zh = ACTION_ZH.get(exec_act, "")
+        exec_summary = f"执行: {exec_zh} {_short_name(exec_act)}"
+        if overridden and exec_prob_txt:
+            exec_summary += f" (模型{exec_prob_txt})"
+
+        if self.ai_detail_mode == 2:
+            # Item 08: Large-font presentation mode (16-17px) in top-left, prioritizing action/probs/intervention
+            has_note = bool(recent_note) and not overridden
+            panel_h = 228 if has_note else 206
+            panel = pg.Rect(x0, y0, 326, panel_h)
+            draw_panel(surface, panel, body_alpha=238)
+            pg.draw.rect(surface, dot_col, pg.Rect(panel.x + 14, panel.y + 15, 8, 8))
+            self.label(surface, f"AI 演示 · {source_label}", (panel.x + 28, panel.y + 10),
+                       MARIO_GOLD if overridden else WHITE, self.large_font, shadow=True)
+            v_hint = "V 收起"
+            vw = self.small_font.size(v_hint)[0]
+            self.label(surface, v_hint, (panel.right - vw - 14, panel.y + 12), MUTED, self.small_font)
+            pg.draw.line(surface, NES_DIVIDER, (panel.x + 12, panel.y + 37), (panel.right - 12, panel.y + 37), 1)
+
+            self.label(surface, exec_summary, (panel.x + 14, panel.y + 42),
+                       MARIO_GOLD if overridden else LUIGI_GREEN, self.font, shadow=True)
+
+            if probs is not None and len(names) == len(probs):
+                by = panel.y + 68
+                name_x = panel.x + 14
+                bar_x = panel.x + 114
+                pct_w = self.retro_large.size("100%")[0]
+                bar_w = panel.right - bar_x - pct_w - 20
+                for idx, prob in enumerate(probs):
+                    is_exec = idx == exec_act
+                    is_model = idx == model_act
+                    marker = "▶" if is_exec else " "
+                    lbl_col = MARIO_GOLD if is_exec else (WHITE if is_model else MUTED)
+                    self.label(surface, f"{marker}{_short_name(idx):5s}", (name_x, by), lbl_col, self.retro_large, shadow=is_exec)
+                    track = pg.Rect(bar_x, by + 4, bar_w, 10)
+                    pg.draw.rect(surface, (24, 28, 42), track)
+                    fill_w = max(2, int(bar_w * float(prob))) if float(prob) > 0 else 0
+                    bar_col = MARIO_GOLD if is_model else (LUIGI_GREEN if is_exec else (106, 118, 148))
+                    if fill_w > 0:
+                        pg.draw.rect(surface, bar_col, pg.Rect(bar_x, by + 4, fill_w, 10))
+                    pct = format_prob(prob)
+                    pw_cur = self.retro_large.size(pct)[0]
+                    self.label(surface, pct, (panel.right - pw_cur - 14, by), lbl_col, self.retro_large)
+                    by += 22
+
+            if has_note:
+                self.label(surface, f"上次: {recent_note}", (panel.x + 14, panel.bottom - 26), MUTED, self.small_font)
+            return panel.bottom
+
+        # Mode 1: Compact horizontal card (left: radar, right: model probs + explicit exec & source)
+        has_note = bool(recent_note) and not overridden
+        panel_h = 158 if has_note else 142
+        panel = pg.Rect(x0, y0, 294, panel_h)
+        draw_panel(surface, panel, body_alpha=234)
+
         grid = ai_controller.last_grid
-        cell = 9 if expanded else 6
+        cell = 6
+        rx0, ry0 = panel.x + 12, panel.y + 12
         radar_w, radar_h = 16 * cell, 13 * cell
-        rx0 = (panel_w - radar_w) // 2
-        ry0 = 46
-        screen_rect = pg.Rect(rx0 - 3, ry0 - 3, radar_w + 6, radar_h + 6)
-        pg.draw.rect(panel, (8, 12, 22), screen_rect)
-        pg.draw.rect(panel, (76, 98, 136), screen_rect, 1)
-
+        pg.draw.rect(surface, (6, 8, 14), pg.Rect(rx0 - 2, ry0 - 2, radar_w + 4, radar_h + 4))
+        pg.draw.rect(surface, NES_DIVIDER, pg.Rect(rx0 - 2, ry0 - 2, radar_w + 4, radar_h + 4), 1)
         for r in range(grid.shape[1]):
             for col in range(grid.shape[2]):
                 color = None
                 if grid[1, r, col] > 0.5:
-                    color = MARIO_RED  # Enemy
+                    color = MARIO_RED
                 elif grid.shape[0] > 3 and grid[3, r, col] > 0.5:
-                    color = (94, 240, 150)  # Powerup / Flag
+                    color = LUIGI_GREEN
                 elif grid[2, r, col] > 0.5:
-                    color = MARIO_GOLD  # Unopened box
+                    color = MARIO_GOLD
                 elif grid[0, r, col] > 0.5:
-                    color = (92, 136, 196)  # Terrain
+                    color = (118, 142, 184)
                 if color is not None:
-                    pg.draw.rect(panel, color, pg.Rect(rx0 + col * cell, ry0 + r * cell, cell - 1, cell - 1))
-        # Mario reference column marker (LOOKBACK_COLS = 3)
-        pg.draw.rect(panel, (255, 255, 255), pg.Rect(rx0 + 3 * cell, ry0 + 10 * cell, cell - 1, cell - 1), 1)
+                    pg.draw.rect(surface, color, pg.Rect(rx0 + col * cell, ry0 + r * cell, cell - 1, cell - 1))
+        pg.draw.rect(surface, WHITE, pg.Rect(rx0 + 3 * cell, ry0 + 10 * cell, cell - 1, cell - 1), 1)
 
-        # Compact color legend row (horizontally centered away from corner rivets)
-        ly = ry0 + radar_h + 7
-        legend_items = (((92, 136, 196), "地形"), (MARIO_RED, "敌"), (MARIO_GOLD, "箱"), ((94, 240, 150), "道具"))
-        lgap = 8 if expanded else 6
-        legend_w = sum(11 + self.small_font.size(t)[0] for _, t in legend_items) + lgap * (len(legend_items) - 1)
-        lx = max(14, (panel_w - legend_w) // 2)
-        for lcol, ltxt in legend_items:
-            pg.draw.rect(panel, lcol, pg.Rect(lx, ly + 4, 8, 8))
-            lx += 11 + self.label(panel, ltxt, (lx + 11, ly), MUTED, self.small_font) + lgap
+        ly = ry0 + radar_h + 6
+        lx = rx0 - 1
+        for lcol, ltxt in (((118, 142, 184), "地"), (MARIO_RED, "敌"), (MARIO_GOLD, "箱"), (LUIGI_GREEN, "道")):
+            pg.draw.rect(surface, lcol, pg.Rect(lx, ly + 4, 5, 5))
+            lx += 7 + self.label(surface, ltxt, (lx + 7, ly - 1), MUTED, self.small_font) + 5
+        self.label(surface, "V 大字", (rx0, ly + 17), MUTED, self.small_font)
 
-        # Action probability bars
-        probs = ai_controller.last_probs
-        names = ai_controller.action_names
-        if expanded and probs is not None and len(names) == len(probs):
-            by = ly + 21
-            for idx, (name, prob) in enumerate(zip(names, probs)):
-                active = idx == ai_controller.last_action
-                txt_color = MARIO_GOLD if active else MUTED
-                self.label(panel, f"{name[:9]:9s}", (14, by), txt_color, self.retro_small, shadow=active)
-                bar_x, bar_w = 96, 86
-                track = pg.Rect(bar_x, by + 2, bar_w, 10)
-                pg.draw.rect(panel, (14, 18, 34), track)
-                pg.draw.rect(panel, (58, 72, 102), track, 1)
-                fill_w = max(2, int((bar_w - 2) * float(prob)))
-                fill_color = LUIGI_GREEN if active else BLUE
-                pg.draw.rect(panel, fill_color, pg.Rect(bar_x + 1, by + 3, fill_w, 8))
-                if active:
-                    pg.draw.rect(panel, MARIO_GOLD, track, 1)
-                self.label(panel, f"{int(round(float(prob) * 100)):2d}%", (188, by), txt_color, self.retro_small)
-                by += 16
+        # Right side: source badge + V(s) + model probs + explicit executed action
+        col_x = rx0 + radar_w + 12
+        col_right = panel.right - 12
+        pg.draw.rect(surface, dot_col, pg.Rect(col_x, panel.y + 14, 6, 6))
+        self.label(surface, source_label, (col_x + 10, panel.y + 9),
+                   MARIO_GOLD if overridden else WHITE, self.small_font, shadow=True)
+        v_txt = f"V:{ai_controller.last_value:4.0f}"
+        vw = self.retro_small.size(v_txt)[0]
+        self.label(surface, v_txt, (col_right - vw, panel.y + 11), MUTED, self.retro_small)
+        pg.draw.line(surface, NES_DIVIDER, (col_x, panel.y + 28), (col_right, panel.y + 28), 1)
 
-        surface.blit(panel, (surface.get_width() - panel_w - 10, 84))
+        self.label(surface, "模型建议", (col_x, panel.y + 30), MUTED, self.small_font)
+        if probs is not None and len(names) == len(probs):
+            by = panel.y + 46
+            bar_x = col_x + 58
+            pct_w = self.retro_small.size("100%")[0]
+            bar_w = max(36, col_right - bar_x - pct_w - 6)
+            for idx, prob in enumerate(probs):
+                is_exec = idx == exec_act
+                is_model = idx == model_act
+                marker = "▶" if is_exec else " "
+                txt_col = MARIO_GOLD if is_exec else (WHITE if is_model else MUTED)
+                self.label(surface, f"{marker}{_short_name(idx):5s}", (col_x, by), txt_col, self.retro_small)
+                track = pg.Rect(bar_x, by + 3, bar_w, 6)
+                pg.draw.rect(surface, (24, 28, 42), track)
+                fill_w = max(2, int(bar_w * float(prob))) if float(prob) > 0 else 0
+                bar_col = MARIO_GOLD if is_model else (LUIGI_GREEN if is_exec else (106, 118, 148))
+                if fill_w > 0:
+                    pg.draw.rect(surface, bar_col, pg.Rect(bar_x, by + 3, fill_w, 6))
+                pct = format_prob(prob)
+                pw_cur = self.retro_small.size(pct)[0]
+                self.label(surface, pct, (col_right - pw_cur, by), txt_col, self.retro_small)
+                by += 12
 
-    def draw_cheat_panel(self, surface, cheats, show_panel=False):
-        """Render Nintendo / Super Mario themed cheat status badge and C-key panel."""
+        exec_y = panel.y + 120
+        self.label(surface, exec_summary, (col_x, exec_y), MARIO_GOLD if overridden else LUIGI_GREEN, self.small_font)
+        if has_note:
+            self.label(surface, f"上次: {recent_note}", (panel.x + 12, panel.bottom - 22), MUTED, self.small_font)
+        return panel.bottom
+
+    def draw_cheat_panel(self, surface, cheats, show_panel=False, top_y=76):
+        """Render restrained NES black-and-white cheat badge and C-key panel."""
         active_tags = []
         if cheats["god_mode"]:
             active_tags.append("无敌")
         if cheats["air_jump"]:
             active_tags.append("连跳")
         if active_tags and not show_panel:
-            badge_text = "★ CHEAT: " + " · ".join(active_tags)
-            w = self.small_font.size(badge_text)[0] + 22
-            badge = pg.Surface((w, 26), pg.SRCALPHA)
-            pg.draw.rect(badge, (*MARIO_RED, 232), badge.get_rect())
-            pg.draw.rect(badge, MARIO_GOLD, badge.get_rect(), 2)
-            pg.draw.rect(badge, (16, 16, 24), badge.get_rect().inflate(-4, -4), 1)
-            self.label(badge, badge_text, (10, 4), (255, 248, 210), self.small_font, shadow=True)
-            surface.blit(badge, (10, 84))
+            badge_text = "作弊: " + " · ".join(active_tags)
+            w = self.small_font.size(badge_text)[0] + 34
+            badge = pg.Rect(12, top_y, w, 26)
+            draw_panel(surface, badge, body_alpha=226)
+            pg.draw.rect(surface, MARIO_RED, pg.Rect(badge.x + 11, badge.y + 10, 6, 6))
+            self.label(surface, badge_text, (badge.x + 22, badge.y + 4), MARIO_GOLD, self.small_font)
+            return
 
         if not show_panel:
             return
 
-        panel_w, panel_h = 264, 174
-        panel = pg.Surface((panel_w, panel_h), pg.SRCALPHA)
-
-        # Classic NES double-bordered box: outer black outline, Mario Gold rim, deep navy body
-        pg.draw.rect(panel, (10, 10, 16, 245), panel.get_rect())
-        pg.draw.rect(panel, MARIO_GOLD, pg.Rect(2, 2, panel_w - 4, panel_h - 4))
-        pg.draw.rect(panel, MARIO_GOLD_DARK, pg.Rect(4, 4, panel_w - 8, panel_h - 8))
-        pg.draw.rect(panel, (*NES_NAVY, 240), pg.Rect(6, 6, panel_w - 12, panel_h - 12))
-
-        # Mario Red arcade header bar + pixel bolts like the title signboard
-        header = pg.Rect(6, 6, panel_w - 12, 32)
-        pg.draw.rect(panel, MARIO_RED, header)
-        pg.draw.line(panel, (255, 118, 104), (header.left, header.top), (header.right - 1, header.top), 2)
-        pg.draw.line(panel, MARIO_DARK_RED, (header.left, header.bottom - 1), (header.right - 1, header.bottom - 1), 2)
-        for bx, by in ((10, 10), (panel_w - 14, 10), (10, panel_h - 14), (panel_w - 14, panel_h - 14)):
-            pg.draw.rect(panel, MARIO_GOLD, pg.Rect(bx, by, 4, 4))
-            pg.draw.rect(panel, (18, 18, 24), pg.Rect(bx + 1, by + 1, 2, 2))
-
-        self.label(panel, "MARIO CHEAT BOX", (22, 13), (255, 245, 200), self.retro_font, shadow=True)
-        self.label(panel, "[C]", (panel_w - 42, 14), MARIO_GOLD, self.retro_small, shadow=True)
+        panel = pg.Rect(12, top_y, 240, 156)
+        draw_panel(surface, panel, body_alpha=236)
+        self.label(surface, "开发者作弊", (panel.x + 14, panel.y + 11), MARIO_GOLD, self.font, shadow=True)
+        self.label(surface, "[C]", (panel.right - 34, panel.y + 14), MUTED, self.retro_small)
+        pg.draw.line(surface, NES_DIVIDER, (panel.x + 12, panel.y + 36), (panel.right - 12, panel.y + 36), 1)
 
         rows = (
             ("1", "无敌金身", "ON" if cheats["god_mode"] else "OFF", cheats["god_mode"]),
@@ -344,34 +422,14 @@ class UIOverlay:
             ("3", "空中无限连跳", "ON" if cheats["air_jump"] else "OFF", cheats["air_jump"]),
             ("4", "跳关 1-1 / 1-2", "WARP", False),
         )
-        y = 48
+        y = panel.y + 44
         for key_txt, title, state_text, is_on in rows:
-            # Question-block style golden keycap
-            cap = pg.Rect(16, y, 22, 22)
-            pg.draw.rect(panel, (18, 12, 8), cap.inflate(2, 2))
-            pg.draw.rect(panel, MARIO_GOLD, cap)
-            pg.draw.line(panel, (255, 244, 170), (cap.left, cap.top), (cap.right - 1, cap.top), 2)
-            pg.draw.line(panel, MARIO_GOLD_DARK, (cap.left, cap.bottom - 1), (cap.right - 1, cap.bottom - 1), 2)
-            self.label(panel, key_txt, (cap.x + 7, cap.y + 3), (48, 24, 6), self.retro_small)
-
-            # Chinese feature label
-            self.label(panel, title, (48, y + 2), (250, 250, 255), self.small_font, shadow=True)
-
-            # Nintendo Pipe-Green ON / Brick-Red WARP / Slate OFF pill
-            pill = pg.Rect(panel_w - 66, y + 1, 50, 20)
-            if is_on:
-                bg_col, bd_col, txt_col = LUIGI_GREEN, (164, 244, 168), (255, 255, 255)
-            elif state_text in ("GET", "WARP"):
-                bg_col, bd_col, txt_col = (44, 88, 176), (132, 186, 255), (255, 248, 220)
-            else:
-                bg_col, bd_col, txt_col = (54, 58, 82), (104, 110, 140), (195, 202, 224)
-            pg.draw.rect(panel, bg_col, pill)
-            pg.draw.rect(panel, bd_col, pill, 1)
+            draw_keycap(surface, self, panel.x + 14, y, key_txt, height=18)
+            self.label(surface, title, (panel.x + 42, y), WHITE, self.small_font, shadow=True)
+            col = MARIO_GOLD if is_on else MUTED
             tw = self.retro_small.size(state_text)[0]
-            self.label(panel, state_text, (pill.centerx - tw // 2, pill.y + 3), txt_col, self.retro_small, shadow=True)
-            y += 29
-
-        surface.blit(panel, (10, 84))
+            self.label(surface, state_text, (panel.right - tw - 16, y + 2), col, self.retro_small)
+            y += 26
 
 
 class SaveLoadModal:
@@ -407,27 +465,25 @@ class SaveLoadModal:
         return None
 
     def draw(self, surface, overlay):
-        _shade(surface, 191)
-        panel = pg.Rect((surface.get_width() - 664) // 2, 14, 664, 534)
-        header_col = ROYAL_BLUE if self.load_only else MARIO_RED
-        header_hi = ROYAL_BLUE_HI if self.load_only else (255, 118, 104)
-        header_lo = ROYAL_BLUE_LO if self.load_only else MARIO_DARK_RED
-        draw_panel(surface, panel, header_h=40, header_color=header_col, header_hi=header_hi, header_lo=header_lo)
+        _shade(surface, 184)
+        panel = pg.Rect((surface.get_width() - 660) // 2, 18, 660, 526)
+        draw_panel(surface, panel, body_alpha=240)
 
         title = "读取游戏存档" if self.load_only else "游戏暂停"
-        sub = "LOAD SAVED GAME" if self.load_only else "PAUSE MENU"
-        overlay.label(surface, title, (panel.x + 22, panel.y + 11), (255, 250, 224), overlay.title_font, shadow=True)
-        sw = overlay.retro_font.size(sub)[0]
-        overlay.label(surface, sub, (panel.right - sw - 22, panel.y + 18), MARIO_GOLD, overlay.retro_font, shadow=True)
+        sub = "LOAD GAME" if self.load_only else "PAUSE"
+        overlay.label(surface, title, (panel.x + 22, panel.y + 14), WHITE, overlay.title_font, shadow=True)
+        sw = overlay.retro_small.size(sub)[0]
+        overlay.label(surface, sub, (panel.right - sw - 22, panel.y + 20), MUTED, overlay.retro_small)
+        pg.draw.line(surface, NES_DIVIDER, (panel.x + 18, panel.y + 46), (panel.right - 18, panel.y + 46), 1)
 
         for index, slot in enumerate(self.slots):
-            row = pg.Rect(panel.x + 19, panel.y + 56 + index * 130, panel.w - 38, 124)
+            row = pg.Rect(panel.x + 20, panel.y + 56 + index * 128, panel.w - 40, 122)
             self.draw_slot(surface, overlay, row, slot, index == self.slot_index)
 
         x = panel.x + 20
-        y = panel.y + 454
+        y = panel.y + 448
         for index, (_, label) in enumerate(self.actions):
-            width = overlay.font.size(label)[0] + 36
+            width = overlay.font.size(label)[0] + 34
             button = pg.Rect(x, y, width, 32)
             draw_nes_button(surface, button, label, overlay, selected=(index == self.action_index))
             x += width + 12
@@ -436,46 +492,48 @@ class SaveLoadModal:
             ("↑/↓", "选槽位"), ("←/→", "选操作"), ("Enter", "确认"), ("ESC/P", "继续")
         )
         gx = panel.x + 20
-        gy = panel.bottom - 34
+        gy = panel.bottom - 32
         for k_txt, desc in guides:
             gx += draw_keycap(surface, overlay, gx, gy, k_txt, desc, height=18) + 16
 
     @staticmethod
     def draw_slot(surface, overlay, row, slot, selected):
-        pg.draw.rect(surface, (42, 44, 65) if selected else (26, 35, 57), row)
-        pg.draw.rect(surface, MARIO_GOLD if selected else (53, 72, 105), row, 2 if selected else 1)
-        preview = pg.Rect(row.x + 8, row.y + 3, 160, 120)
+        pg.draw.rect(surface, (28, 32, 46) if selected else (18, 21, 32), row)
+        pg.draw.rect(surface, MARIO_GOLD if selected else NES_DIVIDER, row, 2 if selected else 1)
+        preview = pg.Rect(row.x + 8, row.y + 5, 152, 112)
         if slot["thumbnail"] is not None:
             surface.blit(pg.transform.scale(slot["thumbnail"], preview.size), preview)
+            pg.draw.rect(surface, NES_DIVIDER, preview, 1)
         else:
             pg.draw.rect(surface, NES_NAVY, preview)
-            for x in range(preview.left + 4, preview.right - 5, 10):
-                pg.draw.line(surface, MUTED, (x, preview.top), (x + 4, preview.top))
-                pg.draw.line(surface, MUTED, (x, preview.bottom - 1), (x + 4, preview.bottom - 1))
-            for y in range(preview.top + 4, preview.bottom - 5, 10):
-                pg.draw.line(surface, MUTED, (preview.left, y), (preview.left, y + 4))
-                pg.draw.line(surface, MUTED, (preview.right - 1, y), (preview.right - 1, y + 4))
+            pg.draw.rect(surface, NES_DIVIDER, preview, 1)
             label = "空存档槽" if slot["status"] == "empty" else "无预览"
-            overlay.label(surface, label, (preview.centerx - overlay.font.size(label)[0] // 2,
-                                          preview.centery - 10), MUTED)
-        x, y = row.x + 185, row.y + 9
+            overlay.label(
+                surface,
+                label,
+                (preview.centerx - overlay.small_font.size(label)[0] // 2, preview.centery - 9),
+                MUTED,
+                overlay.small_font,
+            )
+        x, y = row.x + 176, row.y + 9
         world = c.WORLD_LABELS.get(slot["level_name"])
         title = f"槽位 {slot['slot_id']} · {world}" if world else f"槽位 {slot['slot_id']}"
         overlay.label(surface, title, (x, y), MARIO_GOLD if selected else WHITE)
         if slot["status"] != "saved":
             overlay.label(surface, "暂无存档" if slot["status"] == "empty" else "存档无法读取",
-                          (x, y + 37), MUTED)
+                          (x, y + 36), MUTED, overlay.small_font)
             return
         stamp = slot["saved_at"][:19].replace("T", " ")
-        overlay.label(surface, stamp, (row.right - overlay.small_font.size(stamp)[0] - 16, y + 3),
+        overlay.label(surface, stamp, (row.right - overlay.small_font.size(stamp)[0] - 14, y + 3),
                       MUTED, overlay.small_font)
         overlay.label(surface, f"分数 {slot['score']}     金币 {slot['coins']}     剩余时间 {slot['time']}",
-                      (x, y + 31))
-        overlay.label(surface, f"关卡进度 {int(slot['progress'])}%", (x, y + 61), MUTED)
-        track = pg.Rect(x, y + 89, row.right - x - 18, 9)
-        pg.draw.rect(surface, (15, 26, 46), track)
-        track.width = round(track.width * slot["progress"] / 100)
-        pg.draw.rect(surface, MARIO_GOLD if selected else BLUE, track)
+                      (x, y + 31), WHITE, overlay.small_font)
+        overlay.label(surface, f"关卡进度 {int(slot['progress'])}%", (x, y + 58), MUTED, overlay.small_font)
+        track = pg.Rect(x, y + 84, row.right - x - 16, 8)
+        pg.draw.rect(surface, (10, 12, 20), track)
+        fill = track.copy()
+        fill.width = round(track.width * slot["progress"] / 100)
+        pg.draw.rect(surface, MARIO_GOLD if selected else (130, 140, 168), fill)
 
 
 class OverwriteDialog:
@@ -495,20 +553,18 @@ class OverwriteDialog:
         return None
 
     def draw(self, surface, overlay):
-        _shade(surface, 156)
-        panel = pg.Rect(0, 0, 464, 212)
+        _shade(surface, 160)
+        panel = pg.Rect(0, 0, 444, 204)
         panel.center = surface.get_rect().center
-        draw_panel(surface, panel, header_h=38, header_color=MARIO_RED,
-                   header_hi=(255, 118, 104), header_lo=MARIO_DARK_RED)
-        overlay.label(surface, f"覆盖槽位 {self.slot_id}？", (panel.x + 22, panel.y + 10),
-                      (255, 250, 224), overlay.title_font, shadow=True)
-        overlay.label(surface, "OVERWRITE", (panel.right - 98, panel.y + 17),
-                      MARIO_GOLD, overlay.retro_small, shadow=True)
-        overlay.label(surface, f"已有存档  {self.old_world}", (panel.x + 24, panel.y + 60), WHITE, shadow=True)
-        overlay.label(surface, f"当前关卡  {self.current_world}", (panel.x + 24, panel.y + 88), MARIO_GOLD, shadow=True)
+        draw_panel(surface, panel, body_alpha=242)
+        overlay.label(surface, f"覆盖槽位 {self.slot_id}？", (panel.x + 22, panel.y + 14),
+                      MARIO_GOLD, overlay.title_font, shadow=True)
+        pg.draw.line(surface, NES_DIVIDER, (panel.x + 18, panel.y + 46), (panel.right - 18, panel.y + 46), 1)
+        overlay.label(surface, f"已有存档  {self.old_world}", (panel.x + 22, panel.y + 58), WHITE)
+        overlay.label(surface, f"当前关卡  {self.current_world}", (panel.x + 22, panel.y + 84), MARIO_GOLD)
         for index, label in enumerate(("取消", "覆盖存档")):
-            button = pg.Rect(panel.x + 24 + index * 126, panel.y + 126, 112, 32)
+            button = pg.Rect(panel.x + 22 + index * 124, panel.y + 122, 110, 32)
             draw_nes_button(surface, button, label, overlay, selected=(bool(index) == self.confirm_selected))
-        gx = panel.x + 24
+        gx = panel.x + 22
         for k_txt, desc in (("←/→", "选择"), ("Enter", "确认"), ("Esc", "取消")):
-            gx += draw_keycap(surface, overlay, gx, panel.bottom - 34, k_txt, desc, height=18) + 14
+            gx += draw_keycap(surface, overlay, gx, panel.bottom - 32, k_txt, desc, height=18) + 14

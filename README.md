@@ -10,7 +10,7 @@ Play both levels or select **AI AUTO PLAY** to watch a pretrained PPO agent. Pre
 
 **World 1-1 → 1-2** · 43,750 分 · 7 枚金币 · 剩余 3 条命 · 未跳关或使用作弊功能
 
-实机录像以 2 倍速播放，缩短了计分和加载等待时间。 [V5 历史录像](https://github.com/Charles-Ziang/SuperMario-RL/blob/3edb013f3089529d01247c015224edc9ec8d19a3/docs/ai-playthrough.gif)
+实机录像以 2 倍速播放，缩短了计分和加载等待时间。
 
 V6 cleared both levels in one run without skips or cheats. The replay runs at 2× speed with shorter scoring and loading sequences.
 
